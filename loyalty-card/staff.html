@@ -164,6 +164,8 @@
   <section id="v-newvoucher" hidden>
     <h1>New voucher</h1>
     <form id="f-newv">
+      <label>Design</label>
+      <div class="amounts" id="nv-season"></div>
       <label>Amount</label>
       <div class="amounts" id="nv-amounts"></div>
       <div id="nv-other-wrap" hidden><input id="nv-other" inputmode="decimal" placeholder="Other amount, e.g. 30" aria-label="Other amount in euro"></div>
@@ -219,7 +221,7 @@
 
 <script type="module">
 import { VOUCHER_QR_PREFIX, AMOUNTS, normalizeCode, euro, toCents, formatDate, isExpired, voucherImage,
-  isEmail, emailReady, sendVoucherEmail, mailtoLink, voucherPrintLink } from './vouchers.js';
+  isEmail, emailReady, sendVoucherEmail, mailtoLink, voucherPrintLink, getSeason, setSeason } from './vouchers.js';
 import { emailjsConfig } from './config.js';
 import { getBackend, GOAL, DEMO, QR_PREFIX, renderStamps, toast, store,
   birthdayCoffeeAvailable, isBirthdayToday, formatBirthday, todayIE } from './loyalty.js';
@@ -535,6 +537,19 @@ $('#f-vfind').addEventListener('submit', (e) => {
 });
 
 /* new voucher */
+function drawSeason() {
+  const box = $('#nv-season'); box.innerHTML = '';
+  for (const [k, label] of [['std', 'Standard'], ['xmas', 'Christmas']]) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    const sel = getSeason() === k;
+    b.className = 'pill' + (sel ? ' on' : '');
+    b.textContent = label;
+    b.setAttribute('aria-pressed', sel);
+    b.addEventListener('click', () => { setSeason(k); drawSeason(); });
+    box.appendChild(b);
+  }
+}
 function drawAmounts() {
   const box = $('#nv-amounts'); box.innerHTML = '';
   for (const a of [...AMOUNTS, 'other']) {
@@ -554,7 +569,7 @@ function drawAmounts() {
   }
 }
 $('#v-new').addEventListener('click', () => {
-  $('#f-newv').reset(); nvAmount = 2000; $('#nv-other-wrap').hidden = true; drawAmounts(); show('newvoucher');
+  $('#f-newv').reset(); nvAmount = 2000; $('#nv-other-wrap').hidden = true; drawSeason(); drawAmounts(); show('newvoucher');
 });
 $('#f-newv').addEventListener('submit', async (e) => {
   e.preventDefault();

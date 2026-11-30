@@ -78,6 +78,14 @@
   .back .foot img { height: 16px; width: auto; }
   .back .foot .saira { font-size: 17px; color: var(--ink); line-height: 1; }
 
+
+  /* season option */
+  body:not(.xmas) .xmas-only { display: none !important; }
+  body.xmas .std-only { display: none !important; }
+  .front .dark { position: relative; }
+  body.xmas .front h1 { font-size: 86px; }
+  body.xmas .front .ring circle { stroke: #9b1c1c; stroke-width: 2.5; }
+  body.xmas .back .code { border-color: #9b1c1c; }
   .bad { max-width: 440px; margin: 60px auto; padding: 0 16px; text-align: center; }
 
   @media print {
@@ -98,6 +106,10 @@
     <button class="ghost" type="button" data-paper="a4" aria-pressed="true">A4 paper</button>
     <button class="ghost" type="button" data-paper="dl" aria-pressed="false">DL card</button>
   </div>
+  <div class="seg" role="group" aria-label="Season">
+    <button class="ghost" type="button" data-season="std" aria-pressed="true">Standard</button>
+    <button class="ghost" type="button" data-season="xmas" aria-pressed="false">Christmas</button>
+  </div>
   <button class="ghost" type="button" id="close">Back to till</button>
   <p class="hint" id="hint"></p>
 </div>
@@ -115,8 +127,8 @@
           <div class="logo"><img src="../brand/folk-logo.png" alt="FOLk"><span class="saira">Coffee</span></div>
           <span class="caps" style="color:#bdbab3">Gift voucher</span>
         </div>
-        <h1 class="saira">A coffee<br>on us.</h1>
-        <p class="where">Speciality coffee &amp; fresh bakes<br>Millstreet</p>
+        <h1 class="saira std-only">A gift<br>for you.</h1><h1 class="saira xmas-only">Merry<br>Christmas.</h1>
+        <p class="where std-only">Speciality coffee &amp; fresh bakes<br>Millstreet</p><p class="where xmas-only">A gift to enjoy at FOLk Coffee<br>Speciality coffee &amp; fresh bakes · Millstreet</p><svg class="sprig xmas-only" style="position:absolute;right:40px;bottom:34px" width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 40C22 38 12 30 10 18c12 0 22 6 22 22z" fill="#ffffff"/><path d="M32 40c10-2 20-10 22-22-12 0-22 6-22 22z" fill="#ffffff"/><path d="M32 40V56" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/><circle cx="26" cy="44" r="5" fill="#9b1c1c"/><circle cx="38" cy="44" r="5" fill="#9b1c1c"/><circle cx="32" cy="50" r="5" fill="#9b1c1c"/></svg>
       </div>
       <div class="worth">
         <svg class="ring" width="230" height="230" viewBox="0 0 230 230" aria-hidden="true"><circle cx="115" cy="115" r="104" fill="none" stroke="#111110" stroke-width="2" stroke-dasharray="7 7"/></svg>
@@ -155,10 +167,10 @@
           </div>
         </div>
       </div>
-      <p class="terms">Spend it in store at FOLk Coffee, West End, Millstreet, all at once or over several visits: any balance stays on your voucher. Valid for 5 years from the issue date. Not exchangeable for cash.</p>
+      <p class="terms">Spend it at FOLk Coffee in Millstreet, in the shop or at our horsebox, all at once or over several visits: any balance stays on your voucher. Valid for 5 years from the issue date. Not exchangeable for cash.</p>
       <div class="foot">
         <div class="logo"><img src="../brand/folk-logo.png" alt="FOLk"><span class="saira">Coffee</span></div>
-        <span>@folk.coffee · folkspecialitycoffee@gmail.com · 087 743 6625</span>
+        <span class="xmas-only" style="display:flex;align-items:center;gap:10px"><svg class="sprig"  width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 40C22 38 12 30 10 18c12 0 22 6 22 22z" fill="#111110"/><path d="M32 40c10-2 20-10 22-22-12 0-22 6-22 22z" fill="#111110"/><path d="M32 40V56" stroke="#111110" stroke-width="2.5" stroke-linecap="round"/><circle cx="26" cy="44" r="5" fill="#9b1c1c"/><circle cx="38" cy="44" r="5" fill="#9b1c1c"/><circle cx="32" cy="50" r="5" fill="#9b1c1c"/></svg><span>Merry Christmas from FOLk</span></span><span>@folk.coffee · folkspecialitycoffee@gmail.com · 087 743 6625</span>
       </div>
     </div>
     <div class="cut">cut along the line</div>
@@ -200,6 +212,17 @@ else {
   let saved = 'a4'; try { saved = localStorage.getItem('folk-voucher-paper') || 'a4'; } catch {}
   setPaper(saved === 'dl' ? 'dl' : 'a4');
   document.querySelectorAll('[data-paper]').forEach((b) => b.addEventListener('click', () => setPaper(b.dataset.paper)));
+
+
+  // season: standard or Christmas design (opens in the voucher's own design; ?theme=xmas also works)
+  function setSeason(x) {
+    document.body.classList.toggle('xmas', x === 'xmas');
+    document.querySelectorAll('[data-season]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.season === x)));
+  }
+  let season = params.get('theme') === 'xmas' ? 'xmas' : params.get('theme') === 'std' ? 'std' : null;
+  if (!season) season = v.theme || null; // the design the voucher was created in
+  setSeason(season === 'xmas' ? 'xmas' : 'std');
+  document.querySelectorAll('[data-season]').forEach((b) => b.addEventListener('click', () => setSeason(b.dataset.season)));
 
   // fit the preview on a phone screen
   function scale() {

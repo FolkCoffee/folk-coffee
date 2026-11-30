@@ -18,6 +18,10 @@ export function normalizeCode(input) {
   return s.length === 8 ? `FOLK-${s.slice(0, 4)}-${s.slice(4)}` : null;
 }
 
+// Which design new vouchers use: 'std' or 'xmas' (set in the till, remembered on this device)
+export const getSeason = () => { try { return localStorage.getItem('folk-voucher-season') === 'xmas' ? 'xmas' : 'std'; } catch { return 'std'; } };
+export const setSeason = (s) => { try { localStorage.setItem('folk-voucher-season', s === 'xmas' ? 'xmas' : 'std'); } catch {} };
+
 export const euro = (cents) => '€' + (cents / 100).toFixed(cents % 100 ? 2 : 0);
 export function toCents(str) {
   const n = parseFloat(String(str).replace(',', '.').replace(/[^0-9.]/g, ''));
@@ -61,6 +65,18 @@ function fit(ctx, text, font, size, maxW) {
   while (ctx.measureText(text).width > maxW && s > 20) { s -= 2; ctx.font = font.replace('{s}', s); }
   return s;
 }
+// Holly sprig for the Christmas design (same shape as the printed voucher)
+function drawSprig(ctx, x, y, k, leaf, berry) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  ctx.fillStyle = leaf;
+  ctx.fill(new Path2D('M32 40C22 38 12 30 10 18c12 0 22 6 22 22z'));
+  ctx.fill(new Path2D('M32 40c10-2 20-10 22-22-12 0-22 6-22 22z'));
+  ctx.strokeStyle = leaf; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(32, 40); ctx.lineTo(32, 56); ctx.stroke();
+  ctx.fillStyle = berry;
+  for (const [cx, cy] of [[26, 44], [38, 44], [32, 50]]) { ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2); ctx.fill(); }
+  ctx.restore();
+}
 function qrCanvas(text) {
   const holder = document.createElement('div');
   new QRCode(holder, { text, width: 360, height: 360, colorDark: INK, colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
@@ -73,6 +89,7 @@ export async function voucherImage(v, logoSrc) {
     document.fonts.load(`600 100px ${SAIRA}`), document.fonts.load(`400 50px ${SAIRA}`),
     document.fonts.load(`400 20px ${INTER}`), document.fonts.load(`600 20px ${INTER}`),
   ]).catch(() => {});
+  const xmas = (v.theme || getSeason()) === 'xmas';
   const W = 1080, H = 1350, P = 88;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const ctx = c.getContext('2d');
@@ -98,11 +115,15 @@ export async function voucherImage(v, logoSrc) {
   ctx.letterSpacing = '4px'; ctx.fillText('GIFT VOUCHER', W - P, 110); ctx.letterSpacing = '0px';
 
   // headline + amount
-  ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = `600 170px ${SAIRA}`;
-  ctx.fillText('A COFFEE', P, 340); ctx.fillText('ON US.', P, 486);
+  ctx.textAlign = 'left'; ctx.fillStyle = '#fff';
+  let hs = 170, hl1 = 'A GIFT', hl2 = 'FOR YOU.';
+  if (xmas) { hl1 = 'MERRY'; hl2 = 'CHRISTMAS.'; hs = fit(ctx, hl2, `600 {s}px ${SAIRA}`, 170, 520); }
+  ctx.font = `600 ${hs}px ${SAIRA}`;
+  ctx.fillText(hl1, P, 486 - Math.round(hs * 0.86)); ctx.fillText(hl2, P, 486);
   ctx.textAlign = 'right'; ctx.fillStyle = '#bdbab3'; ctx.font = `400 18px ${INTER}`;
   ctx.letterSpacing = '4px'; ctx.fillText('WORTH', W - P, 348); ctx.letterSpacing = '0px';
   ctx.fillStyle = '#fff'; ctx.font = `600 150px ${SAIRA}`; ctx.fillText(euro(v.amount), W - P, 486);
+  if (xmas) drawSprig(ctx, W - P - 54 * 2.4, 170 - 18 * 2.4, 2.4, '#ffffff', '#d2493f'); // top right, clear of the amount
 
   // to / from
   ctx.textAlign = 'left';
@@ -115,14 +136,15 @@ export async function voucherImage(v, logoSrc) {
 
   // message
   let y = 790;
-  if (v.message) {
+  const msgText = v.message || (xmas ? 'Merry Christmas from all at FOLk' : '');
+  if (msgText) {
     ctx.fillStyle = BODY; ctx.font = `400 30px ${INTER}`;
-    for (const line of wrap(ctx, v.message, W - 2 * P).slice(0, 3)) { ctx.fillText(line, P, y); y += 44; }
+    for (const line of wrap(ctx, msgText, W - 2 * P).slice(0, 3)) { ctx.fillText(line, P, y); y += 44; }
   }
 
   // code box with QR
   const bx = P, by = 900, bw = W - 2 * P, bh = 250;
-  roundRect(ctx, bx, by, bw, bh, 28); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+  roundRect(ctx, bx, by, bw, bh, 28); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = xmas ? '#9b1c1c' : INK; ctx.stroke();
   ctx.fillStyle = MUTED; ctx.font = `400 18px ${INTER}`; ctx.letterSpacing = '4px';
   ctx.fillText('VOUCHER CODE', bx + 40, by + 62); ctx.letterSpacing = '0px';
   ctx.fillStyle = INK;
@@ -136,7 +158,7 @@ export async function voucherImage(v, logoSrc) {
 
   // terms + footer
   ctx.fillStyle = '#45423c'; ctx.font = `400 20px ${INTER}`; y = 1210;
-  const terms = `Spend it in store at FOLk Coffee, West End, Millstreet, all at once or over several visits: any balance stays on your voucher. Issued ${formatDate(v.issued)}, valid for 5 years. Not exchangeable for cash.`;
+  const terms = `Spend it at FOLk Coffee in Millstreet, in the shop or at our horsebox, all at once or over several visits: any balance stays on your voucher. Issued ${formatDate(v.issued)}, valid for 5 years. Not exchangeable for cash.`;
   for (const line of wrap(ctx, terms, W - 2 * P)) { ctx.fillText(line, P, y); y += 30; }
   ctx.fillStyle = '#cfcbc1'; ctx.fillRect(P, 1290, W - 2 * P, 1.5);
   ctx.fillStyle = '#45423c'; ctx.fillText('@folk.coffee', P, 1324);
@@ -149,6 +171,7 @@ export async function voucherImage(v, logoSrc) {
    the page never reads the database, so customers can't look up other vouchers) ───────── */
 export function voucherLink(v) {
   const data = { c: v.code, a: v.amount, t: v.toName || '', f: v.fromName || '', m: v.message || '', i: v.issued, e: v.expires };
+  if ((v.theme || getSeason()) === 'xmas') data.x = 1; // Christmas design travels with the link
   const bytes = new TextEncoder().encode(JSON.stringify(data));
   const b64 = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   return new URL('voucher.html?d=' + b64, location.href).href;
@@ -162,7 +185,7 @@ export function readVoucherLink(param) {
     const d = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (ch) => ch.charCodeAt(0))));
     const code = normalizeCode(d.c);
     if (!code || !(d.a > 0)) return null;
-    return { code, amount: d.a, toName: d.t, fromName: d.f, message: d.m, issued: d.i, expires: d.e };
+    return { code, amount: d.a, toName: d.t, fromName: d.f, message: d.m, issued: d.i, expires: d.e, theme: d.x ? 'xmas' : 'std' };
   } catch { return null; }
 }
 
@@ -194,7 +217,7 @@ export async function sendVoucherEmail(v, to, cfg) {
 export function mailtoLink(v, to) {
   const p = emailParams(v, to);
   const subject = `${p.from_name} sent you a FOLk Coffee gift voucher`;
-  const body = `Hi ${p.to_name},\n\n${p.from_name} sent you a ${p.amount} gift voucher for FOLk Coffee, West End, Millstreet.`
+  const body = `Hi ${p.to_name},\n\n${p.from_name} sent you a ${p.amount} gift voucher for FOLk Coffee in Millstreet.`
     + (p.message ? `\n\n"${p.message}"` : '')
     + `\n\nYour voucher code: ${p.code}\nValid until: ${p.expires}\n\nView and save your voucher: ${p.voucher_link}\n\nJust show the code at the till. You can spend it all at once or over several visits.\n\nSee you soon,\nFOLk Coffee`;
   return `mailto:${encodeURIComponent(p.to_email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
