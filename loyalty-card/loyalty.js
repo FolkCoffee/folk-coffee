@@ -58,7 +58,7 @@ async function firebaseBackend() {
   const db = F.getFirestore(app);
   const cardRef = (uid) => F.doc(db, 'cards', uid);
   const here = () => location.origin + location.pathname;
-  const toUser = (u) => (u ? { uid: u.uid, email: u.email || '', name: u.displayName || '' } : null);
+  const toUser = (u) => (u ? { uid: u.uid, email: u.email || '', name: u.displayName || '', verified: !!u.emailVerified } : null);
 
   return {
     demo: false,
@@ -68,7 +68,21 @@ async function firebaseBackend() {
       await A.signInWithEmailLink(auth, email, location.href);
       history.replaceState(null, '', location.pathname);
     },
-    sendLink: (email) => A.sendSignInLinkToEmail(auth, email, { url: here(), handleCodeInApp: true }),
+    // Email + password. (Email sign-in links open in Safari, never in the iPhone home screen
+    // app, and Firebase's free plan only sends 5 of them a day, so we no longer send them.)
+    async signUp(email, pw) {
+      await A.createUserWithEmailAndPassword(auth, email, pw);
+      A.sendEmailVerification(auth.currentUser, { url: here() }).catch(() => {});
+    },
+    logIn: (email, pw) => A.signInWithEmailAndPassword(auth, email, pw),
+    // Gift vouchers need a confirmed email. Asks Firebase again, in case they've just confirmed it.
+    async checkVerified() {
+      const u = auth.currentUser;
+      if (!u) return false;
+      if (!u.emailVerified) { await A.reload(u); if (u.emailVerified) await u.getIdToken(true); }
+      return u.emailVerified;
+    },
+    sendVerification: () => A.sendEmailVerification(auth.currentUser, { url: here() }),
     google: () => A.signInWithPopup(auth, new A.GoogleAuthProvider()),
     staffSignIn: (email, pw) => A.signInWithEmailAndPassword(auth, email, pw),
     sendPasswordReset: (email) => A.sendPasswordResetEmail(auth, email, { url: here() }),
@@ -214,8 +228,11 @@ function demoBackend(role) {
     onAuth(cb) { authCbs.add(cb); setTimeout(() => cb(user)); return () => authCbs.delete(cb); },
     isEmailLink: () => false,
     async completeLink() {},
-    async sendLink(email) { setUser({ uid: 'demo-customer', email, name: '' }); },
-    async google() { setUser({ uid: 'demo-customer', email: 'demo@example.com', name: 'Demo Customer' }); },
+    async signUp(email) { setUser({ uid: 'demo-customer', email, name: '', verified: true }); },
+    async logIn(email) { setUser({ uid: 'demo-customer', email, name: '', verified: true }); },
+    async checkVerified() { return true; },
+    async sendVerification() {},
+    async google() { setUser({ uid: 'demo-customer', email: 'demo@example.com', name: 'Demo Customer', verified: true }); },
     async staffSignIn(email) { setUser({ uid: 'demo-staff', email }); },
     async sendPasswordReset() {},
     async signOut() { setUser(null); },

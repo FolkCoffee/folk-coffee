@@ -40,25 +40,56 @@
   <section id="v-signin" hidden>
     <h1>Your coffee card, on your phone.</h1>
     <p class="muted">Collect a stamp with every coffee. Your 10th one is on us. No more paper cards to lose.</p>
-    <button class="btn ghost" id="google">Continue with Google</button>
-    <div class="or">or use your email</div>
+    <button class="btn ghost" type="button" data-go="login">I already have a card: log in</button>
+    <div class="or">or create your card</div>
     <form id="f-signin">
       <label for="name">First name</label>
       <input id="name" autocomplete="given-name" required maxlength="40">
       <label for="email">Email</label>
-      <input id="email" type="email" autocomplete="email" required>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="pw-new">Choose a password <span class="muted" style="font-weight:400">(at least 8 characters)</span></label>
+      <div class="pw-wrap">
+        <input id="pw-new" type="password" autocomplete="new-password" required minlength="8">
+        <button type="button" class="pw-eye" data-eye="pw-new" aria-label="Show password" aria-pressed="false">Show</button>
+      </div>
       <label>Birthday <span class="muted" style="font-weight:400">(optional, free coffee on the day 🎂)</span></label>
       <div class="row"><select id="b-day" aria-label="Birthday day"></select><select id="b-mon" aria-label="Birthday month"></select></div>
-      <button class="btn" type="submit">Email me my card link</button>
+      <button class="btn" type="submit">Create my card</button>
     </form>
-    <p class="muted" style="margin-top:14px">No password needed. We'll send a one-tap sign-in link.</p>
+    <button class="btn ghost" type="button" data-google>Continue with Google</button>
   </section>
 
-  <section id="v-sent" hidden>
-    <h1>Check your inbox ☕</h1>
-    <p>We sent a sign-in link to <b id="sent-to"></b>. Open it on this phone to get your card.</p>
-    <p class="muted">Can't see it? Check your spam or promotions folder.</p>
-    <button class="link" id="back">Use a different email</button>
+  <section id="v-login" hidden>
+    <h1>Log in to your card</h1>
+    <p class="muted">Log in once and your card stays on this phone.</p>
+    <form id="f-login">
+      <label for="email-in">Email</label>
+      <input id="email-in" type="email" autocomplete="username" required>
+      <label for="pw-in">Password</label>
+      <div class="pw-wrap">
+        <input id="pw-in" type="password" autocomplete="current-password" required>
+        <button type="button" class="pw-eye" data-eye="pw-in" aria-label="Show password" aria-pressed="false">Show</button>
+      </div>
+      <button class="btn" type="submit">Log in</button>
+    </form>
+    <p class="muted" id="login-msg" role="status" hidden style="margin-top:12px"></p>
+    <button class="btn ghost" type="button" data-go="reset">Set or forgot password</button>
+    <p class="muted" style="margin:10px 0 0">Joined with an email link? You don't have a password yet. Tap above to set one. Your stamps are safe.</p>
+    <div class="or">or</div>
+    <button class="btn ghost" type="button" data-google>Continue with Google</button>
+    <p style="margin-top:12px"><button class="link" type="button" data-go="signin">New here? Create a card</button></p>
+  </section>
+
+  <section id="v-reset" hidden>
+    <h1>Set your password</h1>
+    <p class="muted">We'll email you a link. Open it, choose a password, then come back here and log in with it.</p>
+    <form id="f-reset">
+      <label for="email-reset">The email on your card</label>
+      <input id="email-reset" type="email" autocomplete="username" required>
+      <button class="btn" type="submit">Email me the link</button>
+    </form>
+    <p class="muted" id="reset-msg" role="status" hidden style="margin-top:14px"></p>
+    <p style="margin-top:8px"><button class="link" type="button" data-go="login">Back to log in</button></p>
   </section>
 
   <section id="v-confirm" hidden>
@@ -69,9 +100,16 @@
       <input id="email2" type="email" autocomplete="email" required>
       <button class="btn" type="submit">Continue</button>
     </form>
+    <p style="margin-top:8px"><button class="link" type="button" data-go="login">Log in with a password instead</button></p>
   </section>
 
   <section id="v-card" hidden>
+    <div class="notice" id="c-pw" hidden style="margin-bottom:14px">
+      <b>Set a password to stay logged in</b>
+      <p class="muted" id="c-pw-text" style="margin:4px 0 0">You'll need it to open your card from your home screen. We'll email you a link to choose one. Your stamps stay as they are.</p>
+      <button class="btn" type="button" id="c-pw-send">Email me the link</button>
+      <button class="link" type="button" id="c-pw-hide">I already have one</button>
+    </div>
     <div class="card">
       <div class="card-top"><div class="logo"><img src="../brand/folk-logo.png" alt="FOLk"><span>Coffee</span></div><div class="card-name" id="c-name"></div></div>
       <div class="count"><span id="c-count">0</span><small id="c-goal"></small></div>
@@ -103,7 +141,7 @@
       <input id="claim-code" placeholder="FOLK-XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Voucher code" required>
       <button class="btn" type="submit" style="flex:0 0 auto;width:auto;margin-top:0;padding:13px 16px">Add</button>
     </form>
-    <p class="muted" style="margin-top:18px">Tip: add this page to your home screen (Share → Add to Home Screen) so your card is always one tap away.</p>
+    <p class="muted" id="c-tip" style="margin-top:18px">Tip: add this page to your home screen (Share → Add to Home Screen) so your card is always one tap away. The first time you open it there, log in once with your email and password.</p>
     <button class="link" id="signout">Sign out</button>
   </section>
 
@@ -131,12 +169,16 @@ const $ = (s) => document.querySelector(s);
 const signupBday = fillBirthdayPickers($('#b-day'), $('#b-mon'));
 const laterBday = fillBirthdayPickers($('#b-day2'), $('#b-mon2'));
 let myUid = null, myEmail = '', vUnsub = null;
-const VIEWS = ['loading', 'signin', 'sent', 'confirm', 'card', 'error'];
+const VIEWS = ['loading', 'signin', 'login', 'reset', 'confirm', 'card', 'error'];
 const show = (v) => { VIEWS.forEach((x) => ($('#v-' + x).hidden = x !== v)); document.body.classList.toggle('is-loading', v === 'loading'); };
 const shown = (v) => !$('#v-' + v).hidden;
+// Opened from the home screen icon? iPhones keep that separate from Safari, with its own login.
+const installed = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const startView = () => (installed || store.get('folk-email') ? 'login' : 'signin');
+$('#c-tip').hidden = installed;
 const fail = (msg) => { $('#err-msg').textContent = msg; show('error'); };
 
-let be, unsub = null, last = null, qrFor = null, busy = false;
+let be, unsub = null, last = null, qrFor = null, busy = false, viaPw = false;
 
 // Show the last saved card straight away (works with no signal), then update it live.
 const saved = (() => { try { return JSON.parse(store.get('folk-card') || 'null'); } catch { return null; } })();
@@ -183,7 +225,7 @@ if (be.isEmailLink()) {
   busy = true;
   const email = store.get('folk-email');
   if (email) {
-    try { await be.completeLink(email); } catch { fail('That sign-in link has expired or was already used. Please request a new one.'); }
+    try { await be.completeLink(email); } catch { history.replaceState(null, '', location.pathname); note('#login-msg', 'That sign-in link has expired or was already used. Log in with your password, or set one below.'); show('login'); }
   } else show('confirm');
   busy = false;
 }
@@ -192,7 +234,8 @@ be.onAuth(async (user) => {
   if (unsub) { unsub(); unsub = null; }
   if (vUnsub) { vUnsub(); vUnsub = null; }
   last = null;
-  if (!user) { store.del('folk-card'); if (!busy && !be.isEmailLink()) show('signin'); return; }
+  if (!user) { store.del('folk-card'); $('#c-pw').hidden = true; if (!busy && !be.isEmailLink()) { $('#email-in').value ||= store.get('folk-email') || ''; show(startView()); } return; }
+  if (viaPw) { store.set('folk-pw', user.uid); viaPw = false; }
   const haveSaved = saved?.uid === user.uid && shown('card');
   if (!haveSaved) show('loading');
   try {
@@ -202,6 +245,9 @@ be.onAuth(async (user) => {
       await be.createCard(user.uid, name, (user.email || '').toLowerCase(), validBirthday(bday || '') ? bday : undefined);
       store.del('folk-name'); store.del('folk-bday');
     }
+    if (user.email) store.set('folk-email', user.email.toLowerCase());
+    $('#c-pw').hidden = store.get('folk-pw') === user.uid;
+    if (!user.verified) await be.checkVerified().catch(() => {}); // vouchers need a confirmed email
     myUid = user.uid; myEmail = (user.email || '').toLowerCase();
     unsub = be.watchCard(user.uid, (c) => c && draw(user.uid, c));
     vUnsub = be.watchMyVouchers(myEmail, drawVouchers);
@@ -248,29 +294,88 @@ function saveCard(uid, c, v) {
   store.set('folk-card', JSON.stringify({ uid, c: c ? keep(c) : prev?.c, v: v ?? (prev?.uid === uid ? prev.v : undefined) }));
 }
 
+function note(sel, msg) { $(sel).textContent = msg; $(sel).hidden = !msg; }
+const authMsg = (e, other) => ({
+  'auth/invalid-email': 'That email looks wrong.',
+  'auth/too-many-requests': 'Too many tries. Wait a few minutes and try again.',
+  'auth/network-request-failed': 'No connection. Check your signal and try again.',
+  'auth/weak-password': 'Please choose a longer password.',
+}[e?.code] || other);
+
+document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => {
+  const typed = [shown('login') && $('#email-in').value, shown('reset') && $('#email-reset').value, shown('signin') && $('#email').value].find(Boolean) || '';
+  if (typed) { $('#email-in').value = typed; $('#email-reset').value = typed; }
+  note('#login-msg', ''); note('#reset-msg', '');
+  show(b.dataset.go); scrollTo(0, 0);
+}));
+document.querySelectorAll('[data-eye]').forEach((b) => b.addEventListener('click', () => {
+  const i = $('#' + b.dataset.eye), on = i.type === 'password';
+  i.type = on ? 'text' : 'password';
+  b.textContent = on ? 'Hide' : 'Show';
+  b.setAttribute('aria-label', on ? 'Hide password' : 'Show password');
+  b.setAttribute('aria-pressed', String(on));
+}));
+
 $('#f-signin').addEventListener('submit', async (e) => {
   e.preventDefault();
   const name = $('#name').value.trim(), email = $('#email').value.trim().toLowerCase();
-  const btn = e.submitter; btn.disabled = true;
-  store.set('folk-name', name); store.set('folk-email', email);
+  const btn = e.submitter; if (btn) btn.disabled = true;
+  store.set('folk-name', name);
   const b = signupBday(); b ? store.set('folk-bday', b) : store.del('folk-bday');
-  try {
-    await be.sendLink(email);
-    if (!be.demo) { $('#sent-to').textContent = email; show('sent'); }
-  } catch (err) { toast('Could not send the link. Check the email address.', 'err'); }
-  btn.disabled = false;
+  viaPw = true;
+  try { await be.signUp(email, $('#pw-new').value); $('#pw-new').value = ''; }
+  catch (err) {
+    viaPw = false;
+    store.del('folk-name'); store.del('folk-bday');
+    if (err?.code === 'auth/email-already-in-use') {
+      $('#email-in').value = email; $('#email-reset').value = email;
+      note('#login-msg', 'You already have a card with this email. Log in, or set a password below if you never had one.');
+      show('login'); scrollTo(0, 0);
+    } else toast(authMsg(err, 'Could not create your card. Please try again.'), 'err');
+  }
+  if (btn) btn.disabled = false;
 });
+
+$('#f-login').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = e.submitter; if (btn) btn.disabled = true;
+  note('#login-msg', '');
+  viaPw = true;
+  try { await be.logIn($('#email-in').value.trim().toLowerCase(), $('#pw-in').value); $('#pw-in').value = ''; }
+  catch (err) { viaPw = false; note('#login-msg', authMsg(err, 'Wrong email or password. Never set a password? Tap “Set or forgot password”.')); }
+  if (btn) btn.disabled = false;
+});
+
+const sentMsg = (email) => `If ${email} has a card, a link is on its way. Check spam too. It works for about an hour.`;
+$('#f-reset').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = $('#email-reset').value.trim().toLowerCase(), btn = e.submitter;
+  if (btn) btn.disabled = true;
+  $('#email-in').value = email;
+  try { await be.sendPasswordReset(email); note('#reset-msg', sentMsg(email) + ' Once you have chosen a password, come back here and log in.'); }
+  catch (err) { note('#reset-msg', authMsg(err, 'Could not send the link. Please try again.')); }
+  if (btn) btn.disabled = false;
+});
+$('#c-pw-send').addEventListener('click', async (e) => {
+  const btn = e.currentTarget; btn.disabled = true;
+  try {
+    await be.sendPasswordReset(myEmail);
+    $('#c-pw-text').textContent = `Link sent to ${myEmail}. Check spam too. Choose a password, then log in with it here and on your home screen card.`;
+    btn.hidden = true;
+  } catch (err) { btn.disabled = false; toast(authMsg(err, 'Could not send the link. Please try again.'), 'err'); }
+});
+$('#c-pw-hide').addEventListener('click', () => { store.set('folk-pw', myUid); $('#c-pw').hidden = true; });
 
 $('#f-confirm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const email = $('#email2').value.trim().toLowerCase();
   store.set('folk-email', email);
-  try { await be.completeLink(email); } catch { toast("That email doesn't match the link.", 'err'); }
+  try { await be.completeLink(email); } catch { toast("That email doesn't match, or the link has expired.", 'err'); }
 });
 
-$('#google').addEventListener('click', async () => {
+document.querySelectorAll('[data-google]').forEach((b) => b.addEventListener('click', async () => {
   try { await be.google(); } catch (e) { if (e?.code !== 'auth/popup-closed-by-user') toast('Google sign-in did not work. Try email instead.', 'err'); }
-});
+}));
 $('#b-save').addEventListener('click', async (e) => {
   const b = laterBday();
   if (!validBirthday(b)) return toast('Pick a valid day and month', 'err');
@@ -280,7 +385,6 @@ $('#b-save').addEventListener('click', async (e) => {
   catch { toast('Could not save your birthday', 'err'); }
   e.currentTarget.disabled = false;
 });
-$('#back').addEventListener('click', () => show('signin'));
 function drawVouchers(list) {
   const box = $('#my-vouchers'); box.innerHTML = '';
   list.sort((a, b) => (b.balance > 0) - (a.balance > 0) || (b.issued || '').localeCompare(a.issued || ''));
@@ -304,6 +408,11 @@ $('#f-claim').addEventListener('submit', async (e) => {
   if (!code) return toast('A voucher code looks like FOLK-ABCD-2345', 'err');
   if (!myEmail) return toast('Sign in with your email to add vouchers', 'err');
   const btn = e.submitter; btn.disabled = true;
+  if (!(await be.checkVerified().catch(() => true))) {
+    btn.disabled = false;
+    return be.sendVerification().then(() => toast('Confirm your email first: we have sent you a link. Then add the voucher.', 'err'),
+      () => toast('Confirm your email first: check your inbox for our link.', 'err'));
+  }
   try { await be.claimVoucher(code, myEmail); $('#claim-code').value = ''; toast('Voucher added to your card 🎁', 'ok'); }
   catch (err) { toast(err.message || 'Could not add that voucher', 'err'); }
   btn.disabled = false;

@@ -74,7 +74,7 @@ The QR code opens https://folkcoffee.github.io/folk-coffee/loyalty-card/
 
 ## In the shop
 - Print a small sign with a QR code linking to the customer page: "Ditch the paper card: scan to get your FOLk card".
-- Customers can add the page to their home screen so it opens like an app.
+- Customers can add the page to their home screen so it opens like an app. iPhones keep the home screen card separate from Safari, so they log in once more there with their email and password.
 - If a customer's phone is dead, find them by email on the staff page.
 - Moving customers off paper: stamp their new digital card with however many stamps their paper card had, then take the paper card.
 
@@ -84,7 +84,8 @@ The QR code opens https://folkcoffee.github.io/folk-coffee/loyalty-card/
 - Customers can only set their birthday once, so nobody can change it daily for free coffees. If someone typed it wrong, fix it in Firestore → `cards` → their card → `birthday` (format `MM-DD`, e.g. `03-14`).
 
 ## Good to know
-- Sign-in emails sometimes land in spam at first. You can edit the email text under Authentication → Templates.
+- Customers log in with email + password (or Google). Anyone who joined with the old email link taps **Set or forgot password**; their stamps stay. Firebase's free plan sends up to 150 password emails a day.
+- Password emails sometimes land in spam at first. You can edit the email text under Authentication → Templates.
 - Every stamp and redeem is logged (who and when) under each card's `log` in Firestore.
 - Customers can't give themselves stamps: the database rules only let staff accounts do that.
 - If a staff phone is lost, delete that user in Authentication → Users and remove it from `staff`.
